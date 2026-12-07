@@ -758,28 +758,7 @@ int HTMLElement::select(const CSSElementSelector& selector, bool apply_pseudo)
                     if (!el_parent)
                         return select_no_match;
 
-                    std::string selector_param;
-                    std::string selector_name;
-
-                    std::string::size_type begin = i->val.find_first_of('(');
-                    std::string::size_type end =
-                        (begin == std::string::npos)
-                            ? std::string::npos
-                            : find_close_bracket(i->val, begin);
-                    if (begin != std::string::npos && end != std::string::npos) {
-                        selector_param = i->val.substr(begin + 1, end - begin - 1);
-                    }
-                    if (begin != std::string::npos) {
-                        selector_name = i->val.substr(0, begin);
-                        trim(selector_name);
-                    } else {
-                        selector_name = i->val;
-                    }
-
-                    int other_selector =
-                        value_index(selector_name.c_str(), PSEUDO_CLASS_STRINGS);
-
-                    switch (other_selector) {
+                    switch (i->pseudo_class_id) {
                         case pseudo_class_only_child:
                             if (!el_parent->is_only_child(this,
                                     false)) {
@@ -824,16 +803,17 @@ int HTMLElement::select(const CSSElementSelector& selector, bool apply_pseudo)
                         case pseudo_class_nth_of_type:
                         case pseudo_class_nth_last_child:
                         case pseudo_class_nth_last_of_type: {
-                            if (selector_param.empty())
+                            if (i->pseudo_class_param.empty())
                                 return select_no_match;
 
                             int num = 0;
                             int off = 0;
 
-                            parse_nth_child_params(selector_param, num, off);
+                            parse_nth_child_params(
+                                i->pseudo_class_param, num, off);
                             if (!num && !off)
                                 return select_no_match;
-                            switch (other_selector) {
+                            switch (i->pseudo_class_id) {
                                 case pseudo_class_nth_child:
                                     if (!el_parent->is_nth_child(this,
                                             num,
@@ -872,16 +852,14 @@ int HTMLElement::select(const CSSElementSelector& selector, bool apply_pseudo)
 
                         } break;
                         case pseudo_class_not: {
-                            CSSElementSelector sel;
-                            sel.parse(selector_param);
-                            if (select(sel, apply_pseudo)) {
+                            if (i->pseudo_selector &&
+                                select(*i->pseudo_selector, apply_pseudo)) {
                                 return select_no_match;
                             }
                         } break;
                         case pseudo_class_lang: {
-                            trim(selector_param);
-
-                            if (!get_document()->match_lang(selector_param)) {
+                            if (!get_document()->match_lang(
+                                    i->pseudo_class_param)) {
                                 return select_no_match;
                             }
                         } break;

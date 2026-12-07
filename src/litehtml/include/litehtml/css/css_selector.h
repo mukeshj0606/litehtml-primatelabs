@@ -40,6 +40,8 @@ namespace litehtml {
 
 //////////////////////////////////////////////////////////////////////////
 
+class CSSElementSelector;
+
 struct CSSSelectorSpecificity {
     int a;
     int b;
@@ -165,10 +167,14 @@ struct CSSAttributeSelector {
     std::string val;
     string_vector class_val;
     CSSAttributeSelectCondition condition;
+    int pseudo_class_id;
+    std::string pseudo_class_param;
+    std::shared_ptr<CSSElementSelector> pseudo_selector;
 
     CSSAttributeSelector()
     {
         condition = kSelectExists;
+        pseudo_class_id = -1;
     }
 
 #if defined(ENABLE_JSON)

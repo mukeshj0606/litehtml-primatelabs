@@ -85,6 +85,32 @@ void CSSElementSelector::parse(const std::string& txt)
                     attribute.condition = kSelectPseudoElement;
                 } else {
                     attribute.condition = kSelectPseudoClass;
+
+                    std::string::size_type begin =
+                        attribute.val.find_first_of('(');
+                    std::string::size_type end =
+                        begin == std::string::npos
+                            ? std::string::npos
+                            : find_close_bracket(attribute.val, begin);
+                    std::string selector_name = attribute.val;
+                    if (begin != std::string::npos) {
+                        selector_name = attribute.val.substr(0, begin);
+                        trim(selector_name);
+                    }
+                    if (begin != std::string::npos && end != std::string::npos) {
+                        attribute.pseudo_class_param =
+                            attribute.val.substr(begin + 1, end - begin - 1);
+                        trim(attribute.pseudo_class_param);
+                    }
+                    attribute.pseudo_class_id =
+                        value_index(selector_name.c_str(), PSEUDO_CLASS_STRINGS);
+
+                    if (attribute.pseudo_class_id == pseudo_class_not) {
+                        attribute.pseudo_selector =
+                            std::make_shared<CSSElementSelector>();
+                        attribute.pseudo_selector->parse(
+                            attribute.pseudo_class_param);
+                    }
                 }
                 attribute.attribute = "pseudo";
                 m_attrs.push_back(attribute);
