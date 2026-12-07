@@ -107,13 +107,6 @@ Document* DocumentParser::parse(const char* html,
 
         // Parse stylesheets linked from document.
         MediaQueryList::ptr media = nullptr;
-        for (auto& css : document->m_css) {
-            if (!css.media.empty()) {
-                media = MediaQueryList::create_from_string(css.media, document);
-            }
-
-            document->stylesheet_.parse(css.text, css.baseurl, document, media);
-        }
         for (css_text::vector::iterator css = document->m_css.begin();
              css != document->m_css.end();
              css++) {
