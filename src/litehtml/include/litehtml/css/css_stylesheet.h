@@ -31,6 +31,7 @@
 #ifndef LITEHTML_CSS_STYLESHEET_H__
 #define LITEHTML_CSS_STYLESHEET_H__
 
+#include <unordered_map>
 #include <vector>
 
 #include "litehtml/css/css_rule.h"
@@ -42,7 +43,29 @@
 namespace litehtml {
 
 class CSSStylesheet {
+    // Case-insensitive hash and equality so lookups need no lowercased copy
+    // of the key.
+    struct selector_index_hash {
+        size_t operator()(const std::string& value) const;
+    };
+
+    struct selector_index_equal {
+        bool operator()(const std::string& lhs, const std::string& rhs) const;
+    };
+
+    using selector_index = std::unordered_map<std::string,
+        std::vector<size_t>,
+        selector_index_hash,
+        selector_index_equal>;
+
     CSSSelector::vector selectors_;
+    std::vector<size_t> unkeyed_selector_indices_;
+    selector_index tag_selector_indices_;
+    selector_index class_selector_indices_;
+    selector_index id_selector_indices_;
+    bool selector_index_valid_ = false;
+
+    void build_selector_index();
 
 public:
     std::vector<CSSRule*> rules_;
@@ -60,6 +83,11 @@ public:
     void clear()
     {
         selectors_.clear();
+        unkeyed_selector_indices_.clear();
+        tag_selector_indices_.clear();
+        class_selector_indices_.clear();
+        id_selector_indices_.clear();
+        selector_index_valid_ = false;
     }
 
     void parse(const std::string& str,
@@ -69,6 +97,11 @@ public:
 
     void sort_selectors();
 
+    void select_candidates(const String& tag,
+        const string_vector& classes,
+        const std::string* id,
+        std::vector<size_t>& candidates) const;
+
     static void parse_css_url(const std::string& str, std::string& url);
 
 public:
@@ -76,6 +109,7 @@ public:
     {
         selector->m_order = selectors_.size();
         selectors_.push_back(selector);
+        selector_index_valid_ = false;
     }
 
 #if defined(ENABLE_JSON)

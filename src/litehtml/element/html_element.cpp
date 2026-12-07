@@ -188,7 +188,15 @@ void HTMLElement::apply_stylesheet(const CSSStylesheet& stylesheet)
 {
     remove_before_after();
 
-    for (const auto& sel : stylesheet.selectors()) {
+    std::vector<size_t> candidates;
+    string_map::const_iterator id = m_attrs.find("id");
+    stylesheet.select_candidates(m_tag,
+        m_class_values,
+        id != m_attrs.end() ? &id->second : nullptr,
+        candidates);
+    const CSSSelector::vector& selectors = stylesheet.selectors();
+    for (size_t selector_index : candidates) {
+        const auto& sel = selectors[selector_index];
         int apply = select(*sel, false);
 
         if (apply != select_no_match) {

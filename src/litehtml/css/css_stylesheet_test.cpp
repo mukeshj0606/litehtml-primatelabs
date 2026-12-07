@@ -31,6 +31,7 @@
 #include <gtest/gtest.h>
 
 #include "litehtml/document.h"
+#include "litehtml/html.h"
 #include "litehtml/string.h"
 #include "test_container.h"
 
@@ -53,4 +54,80 @@ TEST(CSSStylesheetTest, Parse)
     MediaQueryList::ptr media;
 
     s.parse(css.c_str(), URL(), document, media);
+}
+
+TEST(CSSStylesheetTest, SelectCandidates)
+{
+    std::string css =
+        "#main { color: red; }\n"
+        "#MAIN { color: red; }\n"
+        "#other { color: red; }\n"
+        ".note { color: red; }\n"
+        ".Note.extra { color: red; }\n"
+        ".missing { color: red; }\n"
+        "div { color: red; }\n"
+        "p { color: red; }\n"
+        "div.note { color: red; }\n"
+        "* { color: red; }\n"
+        "[title] { color: red; }\n"
+        "a[href] { color: red; }\n";
+
+    test_container container;
+    Document* document = new Document(&container, nullptr);
+    CSSStylesheet s;
+    MediaQueryList::ptr media;
+
+    s.parse(css.c_str(), URL(), document, media);
+    s.sort_selectors();
+
+    const CSSSelector::vector& selectors = s.selectors();
+    ASSERT_FALSE(selectors.empty());
+
+    std::vector<Element::ptr> elements;
+    elements.push_back(document->create_element("div",
+        string_map{{"id", "main"}, {"class", "note extra"}}));
+    elements.push_back(
+        document->create_element("p", string_map{{"class", "NOTE"}}));
+    elements.push_back(
+        document->create_element("p", string_map{{"id", "Other"}}));
+    elements.push_back(
+        document->create_element("span", string_map{{"title", "x"}}));
+    elements.push_back(
+        document->create_element("a", string_map{{"href", "y"}}));
+    elements.push_back(document->create_element("div", string_map()));
+
+    for (Element::ptr el : elements) {
+        ASSERT_TRUE(el);
+
+        std::vector<size_t> expected;
+        for (size_t index = 0; index < selectors.size(); index++) {
+            if (el->select(*selectors[index], false) != select_no_match) {
+                expected.push_back(index);
+            }
+        }
+
+        const char* id_value = el->get_attr("id");
+        std::string id = id_value ? id_value : "";
+        string_vector classes;
+        const char* class_value = el->get_attr("class");
+        if (class_value) {
+            split_string(class_value, classes, " ");
+        }
+
+        std::vector<size_t> candidates;
+        s.select_candidates(el->get_tagName(),
+            classes,
+            id_value ? &id : nullptr,
+            candidates);
+
+        std::vector<size_t> actual;
+        for (size_t index : candidates) {
+            if (el->select(*selectors[index], false) != select_no_match) {
+                actual.push_back(index);
+            }
+        }
+
+        EXPECT_FALSE(expected.empty());
+        EXPECT_EQ(expected, actual);
+    }
 }
