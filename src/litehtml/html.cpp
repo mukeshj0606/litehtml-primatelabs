@@ -89,7 +89,7 @@ int value_index(const std::string& val, const std::string& strings, int defValue
             item_len = delim_end - delim_start;
         }
         if (item_len == val.length()) {
-            if (val == strings.substr(delim_start, item_len)) {
+            if (strings.compare(delim_start, item_len, val) == 0) {
                 return idx;
             }
         }
