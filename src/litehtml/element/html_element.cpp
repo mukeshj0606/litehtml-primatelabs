@@ -675,7 +675,12 @@ int HTMLElement::select(const CSSElementSelector& selector, bool apply_pseudo)
     Element::ptr el_parent = parent();
 
     for (auto i = selector.m_attrs.begin(); i != selector.m_attrs.end(); i++) {
-        const char* attr_value = get_attr(i->attribute.c_str());
+        const bool class_equal =
+            i->condition == kSelectEqual && i->attribute == "class" &&
+            !i->class_val.empty();
+        const char* attr_value =
+            class_equal ? (m_class_values.empty() ? nullptr : "") :
+                          get_attr(i->attribute.c_str());
         switch (i->condition) {
             case kSelectExists:
                 if (!attr_value) {
